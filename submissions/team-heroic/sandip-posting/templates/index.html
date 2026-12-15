@@ -1,0 +1,389 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sandip POSting</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,700&family=DM+Sans:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #eef0f6;
+    --surface: #ffffff;
+    --surface-2: #f5f6fb;
+    --ink: #15173d;
+    --muted: #62668a;
+    --line: #dcdfeb;
+    --accent: #4f3ff0;
+    --accent-ink: #3a2cc4;
+    --accent-soft: #ebe8ff;
+    --on-accent: #ffffff;
+    --bad: #c23b2f;
+    --bad-soft: #fdecea;
+    --ok: #14805f;
+    --ok-soft: #e5f5ee;
+    --radius: 14px;
+    --display: "Bricolage Grotesque", "DM Sans", ui-sans-serif, system-ui, sans-serif;
+    --body: "DM Sans", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #0f1124;
+      --surface: #181a33;
+      --surface-2: #1f2240;
+      --ink: #eceefb;
+      --muted: #9a9ec4;
+      --line: #2d3158;
+      --accent: #8f84ff;
+      --accent-ink: #b0a8ff;
+      --accent-soft: #26244f;
+      --on-accent: #12102e;
+      --bad: #ff8f84;
+      --bad-soft: #3a2226;
+      --ok: #6fd2ad;
+      --ok-soft: #17352d;
+    }
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--ink);
+    font: 16px/1.5 var(--body);
+    -webkit-font-smoothing: antialiased;
+  }
+  button, input, textarea, select { font: inherit; }
+
+  .shell { max-width: 1120px; margin: 0 auto; padding: 32px 24px 72px; }
+
+  /* Header */
+  header { display: flex; align-items: center; gap: 14px; margin-bottom: 28px; }
+  .brand-mark {
+    width: 44px; height: 44px; display: grid; place-items: center; flex: none;
+    border-radius: 12px; background: var(--accent); color: var(--on-accent);
+  }
+  .brand-mark svg { width: 24px; height: 24px; }
+  h1 { margin: 0; font: 700 1.55rem/1.05 var(--display); letter-spacing: -.02em; }
+  .brand-sub { color: var(--muted); font-size: .86rem; margin-top: 3px; }
+
+  /* Layout */
+  .layout { display: grid; grid-template-columns: minmax(0, 1fr) 360px; gap: 32px; align-items: start; }
+  .main { display: grid; gap: 26px; min-width: 0; }
+  .rail {
+    position: sticky; top: 24px;
+    background: var(--surface); border: 1px solid var(--line); border-radius: 20px; padding: 22px;
+  }
+  h2 { margin: 0; font: 600 1.05rem/1.2 var(--display); letter-spacing: -.01em; }
+
+  /* Alerts and results */
+  .notice {
+    margin-bottom: 22px; padding: 13px 16px; border-radius: var(--radius);
+    background: var(--bad-soft); color: var(--bad); border-left: 4px solid var(--bad); font-weight: 700;
+  }
+  .results { margin-bottom: 26px; }
+  .results h2 { margin-bottom: 12px; }
+  .result-list { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 10px; }
+  .result-item {
+    display: grid; grid-template-columns: 8px 1fr; gap: 12px; align-items: start; padding: 13px 14px;
+    background: var(--bad-soft); border-radius: var(--radius); overflow-wrap: anywhere;
+  }
+  .result-item.success { background: var(--ok-soft); }
+  .result-dot { width: 8px; height: 8px; margin-top: 7px; border-radius: 50%; background: var(--bad); }
+  .result-item.success .result-dot { background: var(--ok); }
+  .result-name { display: block; font-size: .88rem; font-weight: 700; }
+  .result-message { display: block; color: var(--muted); font-size: .8rem; margin-top: 2px; }
+
+  /* Stage (drop zone) */
+  .stage {
+    position: relative; display: grid; place-items: center; aspect-ratio: 16 / 9; min-height: 250px;
+    border-radius: 22px; background: var(--surface); border: 2px dashed var(--line);
+    text-align: center; cursor: pointer; overflow: hidden;
+    transition: border-color .18s ease, background .18s ease;
+  }
+  .stage:hover, .stage.dragging { border-color: var(--accent); background: var(--accent-soft); }
+  .stage input { position: absolute; inset: 0; opacity: 0; cursor: pointer; z-index: 3; }
+  .stage:has(input:focus-visible) { outline: 3px solid var(--accent); outline-offset: 3px; }
+  .stage:has(.has-preview) { border-style: solid; border-color: transparent; background: #000; }
+  .preview { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; background: #000; }
+  .preview[hidden] { display: none; }
+  .vf { position: absolute; width: 26px; height: 26px; border: 0 solid var(--accent); z-index: 2; pointer-events: none; }
+  .vf.tl { top: 16px; left: 16px; border-top-width: 3px; border-left-width: 3px; border-top-left-radius: 8px; }
+  .vf.tr { top: 16px; right: 16px; border-top-width: 3px; border-right-width: 3px; border-top-right-radius: 8px; }
+  .vf.bl { bottom: 16px; left: 16px; border-bottom-width: 3px; border-left-width: 3px; border-bottom-left-radius: 8px; }
+  .vf.br { bottom: 16px; right: 16px; border-bottom-width: 3px; border-right-width: 3px; border-bottom-right-radius: 8px; }
+  .stage:has(.has-preview) .vf { border-color: rgba(255,255,255,.85); }
+  .drop-copy { position: relative; z-index: 2; padding: 0 24px; pointer-events: none; }
+  .drop-icon {
+    width: 56px; height: 56px; display: grid; place-items: center; margin: 0 auto 14px;
+    border-radius: 50%; background: var(--accent); color: var(--on-accent);
+  }
+  .drop-icon svg { width: 26px; height: 26px; }
+  .drop-title { display: block; font: 600 1.2rem/1.25 var(--display); overflow-wrap: anywhere; }
+  .drop-meta { display: block; color: var(--muted); font-size: .86rem; margin-top: 4px; }
+  .preview.has-preview + .drop-copy {
+    position: absolute; left: 18px; right: 18px; bottom: 18px; padding: 9px 13px; text-align: left;
+    border-radius: 10px; background: rgba(10,10,25,.78); color: #fff; backdrop-filter: blur(8px);
+    width: fit-content; max-width: calc(100% - 36px);
+  }
+  .preview.has-preview + .drop-copy .drop-icon { display: none; }
+  .preview.has-preview + .drop-copy .drop-title { font-size: .95rem; }
+  .preview.has-preview + .drop-copy .drop-meta { color: rgba(255,255,255,.75); margin-top: 0; }
+
+  /* Details */
+  .details { display: grid; gap: 18px; }
+  .field { display: block; }
+  label.field-label { display: block; margin-bottom: 7px; font-size: .88rem; font-weight: 700; }
+  .optional { color: var(--muted); font-weight: 400; }
+  input[type=text], textarea, select {
+    width: 100%; border: 1px solid var(--line); border-radius: 12px;
+    background: var(--surface); color: var(--ink); padding: 12px 14px; outline: none;
+    transition: border-color .15s ease, box-shadow .15s ease;
+  }
+  input[type=text]:focus, textarea:focus, select:focus {
+    border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft);
+  }
+  textarea { min-height: 130px; resize: vertical; }
+
+  /* Platforms */
+  .rail-head { margin-bottom: 4px; }
+  .rail-sub { color: var(--muted); font-size: .84rem; margin: 0 0 16px; }
+  .platforms { display: grid; gap: 10px; }
+  .plat { border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface-2); transition: border-color .15s ease, background .15s ease; }
+  .plat:has(input:checked) { border-color: var(--accent); background: var(--accent-soft); box-shadow: inset 0 0 0 1px var(--accent); }
+  .plat-row { display: flex; align-items: center; gap: 4px; padding-right: 10px; }
+  .plat input[type=checkbox] { position: absolute; opacity: 0; pointer-events: none; }
+  .plat label {
+    flex: 1; min-width: 0; display: flex; align-items: center; gap: 12px; padding: 12px; cursor: pointer;
+  }
+  .plat input:disabled + label { cursor: default; }
+  .plat input:disabled + label .plat-name { opacity: .75; }
+  .plat input:focus-visible + label { outline: 3px solid var(--accent); outline-offset: 2px; border-radius: var(--radius); }
+  .logo {
+    width: 38px; height: 38px; flex: none; display: grid; place-items: center;
+    border-radius: 10px; background: var(--surface); border: 1px solid var(--line);
+  }
+  .logo svg { width: 24px; height: 24px; display: block; }
+  .logo.youtube { color: #ff0033; }
+  .logo.facebook { color: #0866ff; }
+  .logo.instagram {
+    color: #fff; border-color: transparent;
+    background: radial-gradient(circle at 33% 100%, #ffd36a 0 12%, #f56040 25%, #d62976 52%, #962fbf 72%, #4f5bd5 100%);
+  }
+  .logo.tiktok { color: #111; background: #e8ece9; border-color: transparent; }
+  .plat-text { min-width: 0; flex: 1; }
+  .plat-name { display: block; font-weight: 700; font-size: .92rem; }
+  .plat-state { display: block; color: var(--muted); font-size: .78rem; }
+  .plat-state.connected { color: var(--ok); font-weight: 500; }
+  .plat-check {
+    width: 20px; height: 20px; flex: none; border: 2px solid var(--line); border-radius: 50%; background: var(--surface);
+  }
+  .plat input:checked + label .plat-check { border: 6px solid var(--accent); }
+  .plat input:disabled + label .plat-check { display: none; }
+  .connect {
+    flex: none; padding: 7px 13px; border-radius: 999px; background: var(--accent); color: var(--on-accent);
+    text-decoration: none; font-size: .8rem; font-weight: 700;
+  }
+  .connect:hover { filter: brightness(1.08); }
+  .connect:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+  .plat-option { padding: 0 12px 12px 62px; }
+  .plat-option .field-label { font-size: .78rem; color: var(--muted); font-weight: 500; margin-bottom: 5px; }
+  .plat-option select { padding: 8px 12px; border-radius: 10px; font-size: .88rem; }
+  .hint { color: var(--muted); font-size: .8rem; margin: 14px 0 0; }
+
+  .submit {
+    width: 100%; min-height: 54px; border: 0; border-radius: 14px; margin-top: 20px;
+    background: var(--accent); color: var(--on-accent); font: 700 1rem var(--body); cursor: pointer;
+    transition: filter .15s ease, transform .15s ease;
+  }
+  .submit:hover { filter: brightness(1.08); transform: translateY(-1px); }
+  .submit:disabled { opacity: .6; cursor: wait; transform: none; filter: none; }
+  .wait { display: none; align-items: center; justify-content: center; gap: 9px; color: var(--muted); font-size: .84rem; margin: 14px 0 0; }
+  .wait.visible { display: flex; }
+  .spinner { width: 15px; height: 15px; border: 2px solid var(--line); border-top-color: var(--accent); border-radius: 50%; animation: spin .8s linear infinite; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  :focus-visible { outline: 3px solid var(--accent); outline-offset: 3px; }
+  @media (prefers-reduced-motion: reduce) {
+    * { transition: none !important; }
+    .spinner { animation-duration: 2s; }
+  }
+
+  @media (max-width: 900px) {
+    .layout { grid-template-columns: 1fr; gap: 24px; }
+    .rail { position: static; }
+  }
+  @media (max-width: 540px) {
+    .shell { padding: 20px 14px 48px; }
+    h1 { font-size: 1.3rem; }
+    .stage { min-height: 210px; border-radius: 18px; }
+    .rail { padding: 16px; border-radius: 16px; }
+    .plat-option { padding-left: 12px; }
+  }
+</style>
+</head>
+<body>
+{% macro logo(key) %}
+  <span class="logo {{ key }}" aria-hidden="true">
+    {% if key == 'youtube' %}
+      <svg viewBox="0 0 28 28" fill="none"><rect x="2" y="6" width="24" height="16" rx="5" fill="currentColor"/><path d="M12 10.2l7 3.8-7 3.8v-7.6z" fill="white"/></svg>
+    {% elif key == 'facebook' %}
+      <svg viewBox="0 0 28 28" fill="currentColor"><circle cx="14" cy="14" r="12"/><path d="M17.2 15.2l.5-3h-3v-1.9c0-.8.4-1.6 1.7-1.6H18V6.1c-.7-.1-1.6-.2-2.5-.2-2.6 0-4.3 1.5-4.3 4.3v2h-2.9v3h2.9v7.2c.6.1 1.2.2 1.8.2s1.2-.1 1.8-.2v-7.2h2.4z" fill="white"/></svg>
+    {% elif key == 'instagram' %}
+      <svg viewBox="0 0 28 28" fill="none" stroke="currentColor" stroke-width="2"><rect x="4" y="4" width="20" height="20" rx="6"/><circle cx="14" cy="14" r="4.5"/><circle cx="20" cy="8" r="1" fill="currentColor" stroke="none"/></svg>
+    {% else %}
+      <svg viewBox="0 0 28 28" fill="none"><path d="M16 4v13.2a4.8 4.8 0 1 1-3.8-4.7" stroke="#111" stroke-width="2.4" stroke-linecap="round"/><path d="M16 4c1.1 3.2 3.3 5.2 6.4 5.8" stroke="#25f4ee" stroke-width="2.4" stroke-linecap="round"/><path d="M14.2 6.2c1.1 3.1 3.3 5.1 6.2 5.7" stroke="#fe2c55" stroke-width="1.6" stroke-linecap="round"/></svg>
+    {% endif %}
+  </span>
+{% endmacro %}
+
+<main class="shell">
+  <header>
+    <div class="brand-mark" aria-hidden="true">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M4 8V5.5A1.5 1.5 0 0 1 5.5 4H8M16 4h2.5A1.5 1.5 0 0 1 20 5.5V8M20 16v2.5a1.5 1.5 0 0 1-1.5 1.5H16M8 20H5.5A1.5 1.5 0 0 1 4 18.5V16"/><path d="M10 9.2v5.6l4.6-2.8L10 9.2z" fill="currentColor" stroke="none"/>
+      </svg>
+    </div>
+    <div>
+      <h1>Sandip Posting</h1>
+      <div class="brand-sub">Upload once, publish everywhere</div>
+    </div>
+  </header>
+
+  {% if error %}<div class="notice" role="alert">{{ error }}</div>{% endif %}
+
+  {% if results %}
+  <section class="results">
+    <h2>Publish results</h2>
+    <div class="result-list">
+      {% for name, ok, msg in results %}
+        <div class="result-item {{ 'success' if ok else '' }}">
+          <span class="result-dot"></span>
+          <span><span class="result-name">{{ name }} — {{ 'Posted' if ok else 'Failed' }}</span><span class="result-message">{{ msg }}</span></span>
+        </div>
+      {% endfor %}
+    </div>
+  </section>
+  {% endif %}
+
+  <form method="post" action="/post" enctype="multipart/form-data" id="form">
+  <div class="layout">
+    <div class="main">
+      <label class="stage" id="dropzone" for="video">
+        <input type="file" id="video" name="video" accept="video/*" required>
+        <video class="preview" id="preview" muted loop playsinline hidden></video>
+        <i class="vf tl" aria-hidden="true"></i><i class="vf tr" aria-hidden="true"></i>
+        <i class="vf bl" aria-hidden="true"></i><i class="vf br" aria-hidden="true"></i>
+        <div class="drop-copy">
+          <span class="drop-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M12 16V4m0 0L7.5 8.5M12 4l4.5 4.5"/><path d="M5 15v4h14v-4"/>
+            </svg>
+          </span>
+          <span class="drop-title" id="file-title">Choose a video or drag it here</span>
+          <span class="drop-meta" id="file-meta">MP4 recommended, up to 2 GB</span>
+        </div>
+      </label>
+
+      <section class="details" aria-label="Post details">
+        <div class="field">
+          <label class="field-label" for="title">Title <span class="optional">(optional)</span></label>
+          <input type="text" id="title" name="title" maxlength="100" placeholder="Name this upload">
+        </div>
+        <div class="field">
+          <label class="field-label" for="caption">Caption <span class="optional">(optional)</span></label>
+          <textarea id="caption" name="caption" placeholder="Write a caption for your post"></textarea>
+        </div>
+      </section>
+    </div>
+
+    <aside class="rail">
+      <div class="rail-head"><h2>Publish to</h2></div>
+      <p class="rail-sub">Connect an account to turn it on. Facebook and Instagram connect together through Meta.</p>
+
+      {% set links = {'youtube':'/api/auth/youtube','facebook':'/api/auth/meta','instagram':'/api/auth/meta','tiktok':'/api/auth/tiktok'} %}
+      <div class="platforms">
+        {% for key, label in names.items() %}
+          <div class="plat">
+            <div class="plat-row">
+              <input type="checkbox" id="platform-{{ key }}" name="platforms" value="{{ key }}" {{ 'checked' if status[key] else 'disabled' }}>
+              <label for="platform-{{ key }}">
+                {{ logo(key) }}
+                <span class="plat-text">
+                  <span class="plat-name">{{ label }}</span>
+                  <span class="plat-state {{ 'connected' if status[key] }}">{{ 'Ready to post' if status[key] else 'Not connected' }}</span>
+                </span>
+                <span class="plat-check" aria-hidden="true"></span>
+              </label>
+              {% if not status[key] %}<a class="connect" href="{{ links[key] }}">Connect</a>{% endif %}
+            </div>
+            {% if key == 'youtube' %}
+            <div class="plat-option">
+              <label class="field-label" for="yt_privacy">YouTube visibility</label>
+              <select id="yt_privacy" name="yt_privacy">
+                <option value="private">Private</option>
+                <option value="unlisted">Unlisted</option>
+                <option value="public">Public</option>
+              </select>
+            </div>
+            {% elif key == 'tiktok' %}
+            <div class="plat-option">
+              <label class="field-label" for="tt_privacy">TikTok visibility</label>
+              <select id="tt_privacy" name="tt_privacy">
+                <option value="SELF_ONLY">Only me</option>
+                <option value="PUBLIC_TO_EVERYONE">Public</option>
+              </select>
+            </div>
+            {% endif %}
+          </div>
+        {% endfor %}
+      </div>
+      <p class="hint">New apps are often limited to private posts until each platform approves them.</p>
+
+      <button type="submit" class="submit" id="go">Publish video</button>
+      <p class="wait" id="wait"><span class="spinner"></span>Uploading. Keep this tab open.</p>
+    </aside>
+  </div>
+  </form>
+</main>
+<script>
+  const form = document.getElementById('form');
+  const video = document.getElementById('video');
+  const preview = document.getElementById('preview');
+  const dropzone = document.getElementById('dropzone');
+  const title = document.getElementById('file-title');
+  const meta = document.getElementById('file-meta');
+  let previewUrl;
+
+  function showFile(file) {
+    if (!file) return;
+    title.textContent = file.name;
+    meta.textContent = (file.size / 1048576).toFixed(1) + ' MB';
+    if (previewUrl) URL.revokeObjectURL(previewUrl);
+    previewUrl = URL.createObjectURL(file);
+    preview.src = previewUrl;
+    preview.hidden = false;
+    preview.classList.add('has-preview');
+  }
+
+  video.addEventListener('change', () => showFile(video.files[0]));
+  ['dragenter', 'dragover'].forEach(name => dropzone.addEventListener(name, event => {
+    event.preventDefault();
+    dropzone.classList.add('dragging');
+  }));
+  ['dragleave', 'drop'].forEach(name => dropzone.addEventListener(name, () => dropzone.classList.remove('dragging')));
+  dropzone.addEventListener('drop', event => {
+    const file = event.dataTransfer.files[0];
+    if (file && file.type.startsWith('video/')) {
+      const transfer = new DataTransfer();
+      transfer.items.add(file);
+      video.files = transfer.files;
+      showFile(file);
+    }
+  });
+  form.addEventListener('submit', function () {
+    document.getElementById('go').disabled = true;
+    document.getElementById('wait').classList.add('visible');
+  });
+</script>
+</body>
+</html>
