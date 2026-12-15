@@ -92,5 +92,5 @@ Refer to `CONTRIBUTING.md` for detailed instructions on repository access, branc
 
 ---
 
-**Organized by:** Techspire College  
+**Organized by:** Office of Innovation and Incubation, Techspire College  
 **In Collaboration with:** Technergy
