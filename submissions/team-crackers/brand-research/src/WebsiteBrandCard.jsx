@@ -23,7 +23,7 @@ export default function WebsiteBrandCard({ onAnalyze }) {
   const themeHeadingId = `website-brand-card-${idPrefix}-theme-heading`;
   const colorsHeadingId = `website-brand-card-${idPrefix}-colors-heading`;
   const sampleHeadingId = `website-brand-card-${idPrefix}-sample-heading`;
-  const [url, setUrl] = useState('');
+  const [url, setUrl] = useState('https://technergy.com.np');
   const [profile, setProfile] = useState(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
@@ -88,7 +88,7 @@ export default function WebsiteBrandCard({ onAnalyze }) {
             type="url"
             inputMode="url"
             autoComplete="url"
-            placeholder="https://example.com"
+            placeholder="https://technergy.com.np"
             value={url}
             onChange={(event) => setUrl(event.target.value)}
             required

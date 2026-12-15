@@ -16,6 +16,8 @@ npm run dev
 
 Open the URL printed by Vite (by default, `http://127.0.0.1:5183/`). The website inspector and fictional activity sample work without API credentials.
 
+**Quick demo:** the Brand identity URL field is prefilled with `https://technergy.com.np`. Click **Analyze website** to show its live profile; if the live fetch fails, the interface uses the clearly labeled dated snapshot described below.
+
 To enable live activity scans, copy `.env.example` to `.env.local`, add an Apify API token, then restart Vite:
 
 ```powershell
