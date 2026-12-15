@@ -1,0 +1,96 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Video Publisher</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <main class="page">
+    <header class="top">
+      <h1>Video Publisher</h1>
+      <p class="sub">Upload a video from this computer to YouTube.</p>
+    </header>
+
+    <div id="banner" class="banner" role="alert" hidden></div>
+
+    <!-- 1. Account -->
+    <section class="card" aria-labelledby="acct-h">
+      <h2 id="acct-h">YouTube account</h2>
+      <div class="row between">
+        <div id="account-text" class="muted">Checking…</div>
+        <div class="row gap">
+          <a id="connect-btn" class="btn" href="http://localhost:8100/oauth/google/start" hidden>Connect YouTube</a>
+          <button id="disconnect-btn" class="btn ghost" type="button" hidden>Disconnect</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- 2. Video and details -->
+    <form id="publish-form" class="card" novalidate aria-labelledby="video-h">
+      <h2 id="video-h">Video</h2>
+
+      <label id="drop" class="drop" for="file">
+        <input id="file" name="file" type="file" accept="video/*,.mkv,.avi,.wmv,.flv,.mts">
+        <span id="drop-text">Choose a video file <span class="muted">or drop it here</span></span>
+      </label>
+
+      <div id="preview-wrap" class="preview" hidden>
+        <video id="preview" controls playsinline preload="metadata"></video>
+        <div class="row between small">
+          <span id="file-name"></span>
+          <span id="file-size" class="muted"></span>
+        </div>
+        <p id="preview-note" class="muted small" hidden>This browser can't preview this format, but it can still be uploaded.</p>
+      </div>
+
+      <label class="field">
+        <span class="row between"><span>Title</span><span id="title-count" class="muted small">0 / 100</span></span>
+        <input id="title" name="title" type="text" maxlength="100" autocomplete="off" required>
+      </label>
+
+      <label class="field">
+        <span class="row between"><span>Description</span><span id="desc-count" class="muted small">0 / 5000</span></span>
+        <textarea id="description" name="description" rows="4"></textarea>
+      </label>
+
+      <fieldset class="field">
+        <legend>Privacy</legend>
+        <div class="segmented" role="radiogroup">
+          <label><input type="radio" name="privacy" value="private" checked><span>Private</span></label>
+          <label><input type="radio" name="privacy" value="unlisted"><span>Unlisted</span></label>
+          <label><input type="radio" name="privacy" value="public"><span>Public</span></label>
+        </div>
+      </fieldset>
+
+      <p id="form-error" class="error" role="alert" hidden></p>
+      <button id="publish-btn" class="btn primary wide" type="submit" disabled>Publish</button>
+    </form>
+
+    <!-- 3. Progress and result -->
+    <section id="status-card" class="card" aria-live="polite" hidden>
+      <h2>Status</h2>
+      <ol class="steps">
+        <li data-step="uploading">Uploading</li>
+        <li data-step="processing">Processing</li>
+        <li data-step="published">Published</li>
+      </ol>
+      <div class="progress" aria-hidden="true"><div id="bar" class="bar"></div></div>
+      <p id="status-text" class="small"></p>
+
+      <div id="result" class="result" hidden>
+        <p id="result-title" class="result-title"></p>
+        <p id="result-note" class="note small" hidden></p>
+        <dl id="result-details" class="details" hidden>
+          <dt>Video ID</dt><dd><code id="video-id"></code></dd>
+          <dt>Link</dt><dd><a id="video-link" target="_blank" rel="noopener"></a></dd>
+          <dt>Privacy</dt><dd id="video-privacy"></dd>
+        </dl>
+        <button id="again-btn" class="btn ghost" type="button">Publish another video</button>
+      </div>
+    </section>
+  </main>
+  <script src="app.js"></script>
+</body>
+</html>
