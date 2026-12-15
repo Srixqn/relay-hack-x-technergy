@@ -1,0 +1,17 @@
+.env
+.env.*
+!.env.example
+
+.venv/
+.venv-local/
+venv/
+__pycache__/
+*.py[cod]
+
+tokens.json
+uploads/*
+!uploads/.gitkeep
+
+*.log
+.DS_Store
+Thumbs.db
