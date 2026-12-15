@@ -2,54 +2,54 @@
 
 ## Goal
 
-Brand Research gives campaign teams two kinds of context in one subsystem:
+Brand Research helps campaign teams understand a brand's identity and see public-post evidence about topics brands may be joining. These are separate signals: a popular search topic is not proof that brands are posting about it, and a website palette does not prove trend participation.
 
-1. **Brand identity:** inspect a brand website link and extract visible clues such as its title, description, theme color, observed CSS colors, icon/image, and a short text sample. Later, AI can turn these clues into editable style notes.
-2. **Brand activity:** find candidate topics and show public Facebook Page posts that provide evidence of brands posting about them.
+## Run locally
 
-These are separate evidence sources: website colors do not prove trend participation, and a trending search does not prove brands are posting about it.
+Requirements: Node.js 18+ and npm.
 
-## Current implementation
+1. Open this folder in a terminal.
+2. Run npm install.
+3. Copy .env.example to .env.local and set APIFY_API_TOKEN to enable live activity scans.
+4. Run npm run dev and open the local URL shown by Vite.
 
-- src/brandResearch.js normalizes and ranks public Page post evidence, and extracts identity clues from supplied HTML/CSS.
-- server/inspectBrandWebsite.js safely fetches a public website and a few linked stylesheets, then passes the content to the extractor.
-- server/brandResearchApi.js provides a POST /api/brand-research/website route with JSON size limits, input validation, in-flight request deduplication, and a short memory cache.
+The brand website analyzer works without credentials. The Brand Activity panel includes clearly labeled fictional sample data and works without Apify; live scans require APIFY_API_TOKEN and may incur Actor usage charges.
 
-The route is ready to register as a Vite dev-server plugin. The app shell and UI are not present yet. Google Trends, Apify search, AI interpretation, and the Idea Board handoff remain future slices.
+## What it does
 
-## Website identity flow
+### Brand identity from a website
 
-1. User supplies a public brand website URL.
-2. The local API validates the request and calls the safe website fetcher.
-3. The fetcher follows up to three public redirects on standard HTTP/HTTPS ports, pins public IPs, and reads one bounded HTML response plus up to five bounded stylesheets. It sends no cookies or credentials.
-4. The extractor returns the site title, description, image/icon URL, theme color, observed CSS colors, and a short text sample.
-5. Optional AI can later summarize observations into editable notes and must distinguish measured values from inferred guidance.
+Enter a public site URL. The local server fetches its HTML and up to five linked stylesheets, then reports the title, description, image/icon, theme color, observed CSS colors, and a text sample. The app labels these as observed website values; AI interpretation and suggested style notes are future work.
 
-## Brand activity flow
+### Brand activity from public posts
 
-1. Load candidate topics from Google Trends Trending Now for a selected region.
-2. Search recent public Facebook posts for those topics.
-3. Keep Page/business Page posts, group evidence by topic, and rank by distinct Pages, recent posts, and visible interactions.
-4. Show example posts with source links; mark topics without matches as unverified.
+Choose a region and run a bounded scan. Google Trends Trending Now supplies up to six candidate topics. The Apify Facebook search Actor looks for up to eight recent public Page posts per topic from the last seven days. The app groups results by topic and shows distinct Page counts, posts from the latest 48 hours, visible interactions, and source links. A topic without matching posts is shown as having no observed evidence.
 
-## Setup status
+## Data sources and cost controls
 
-The modules are not wired into a runnable app yet. A Vite app shell, route registration, UI, package manifest, and run instructions will be added in upcoming slices.
+- Google Trends RSS: candidate search topics by region.
+- Apify Actor: public Facebook Page posts for the candidate topics. The default is automation_craft/facebook-search-scraper.
+- Each uncached scan is capped at six topics and eight posts per topic; results are cached in memory for ten minutes.
+- Apify may charge for returned posts and an Actor run. Review current pricing before running live scans. A scan may return fewer results than the cap.
+- The Apify token stays in the local server environment. Never commit .env.local or credentials.
+
+## Safety and privacy
+
+Website fetching only follows public HTTP/HTTPS addresses on standard ports. It resolves and pins public IPs, blocks private and local networks, rechecks redirects, caps redirects and response sizes, and sends no cookies or credentials. The website API validates request size and caches results only in memory.
 
 ## Limitations
 
-Website colors are limited to values in fetched HTML and the first five linked CSS files. Some sites load styles dynamically, block automated requests, or use images for logos and palettes, so results can be incomplete. The website API currently uses in-memory caching, which clears when the dev server restarts.
+- This is a focused prototype, not a complete cross-platform social listening service.
+- Facebook public search can be incomplete and fuzzy; results do not represent every brand or every post.
+- Counts summarize returned evidence, not reach, virality, or all-platform adoption.
+- Some websites use dynamic CSS, shadow DOM, or image-only branding that the extractor cannot observe.
+- Memory caches clear when the dev server restarts. No user accounts or persistent storage are included.
 
-Public post search only sees results available to the chosen Facebook Actor. Counts describe returned examples, not total reach or virality, and the current core does not show cross-platform activity.
+## Project files
 
-## Next slices
-
-- [x] Add the post-evidence aggregation core.
-- [x] Extract brand clues from supplied HTML/CSS.
-- [x] Add safe website and stylesheet fetching.
-- [x] Add a bounded local API route with caching.
-- [ ] Register the route in a Vite app shell and connect the brand-link UI.
-- [ ] Add bounded Google Trends and Apify public-post discovery.
-- [ ] Add sample data and a standalone React interface.
-- [ ] Add optional AI interpretation and Idea Board handoff.
-- [ ] Add complete setup, cost, and provenance documentation.
+- src/brandResearch.js: normalizes post evidence, aggregates topic metrics, and extracts website identity clues.
+- src/App.jsx: two-panel subsystem UI.
+- server/inspectBrandWebsite.js: bounded public-site and stylesheet fetcher.
+- server/brandResearchApi.js: website-analysis API route.
+- server/brandActivityApi.js: Google Trends to Apify public-post discovery route.
+- vite.config.js: registers both local API routes and starts the app on port 5183.
