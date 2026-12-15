@@ -1,8 +1,8 @@
 "use strict";
-// Video Publisher page logic. Talks only to the local backend on port 8100.
+// Video Publisher page logic. Talks only to the local backend (address from config.js).
 // The page never sees Google tokens or secrets; it only gets the channel name.
 
-const API = "http://localhost:8100";
+const API = (window.VP_CONFIG && window.VP_CONFIG.api) || "http://localhost:8100";
 const HEADERS = { "X-Requested-With": "VideoPublisher" };
 const TERMINAL = ["published", "failed"];
 
@@ -22,6 +22,7 @@ const el = {
 
 const state = {
   configured: false, connected: false, file: null, previewUrl: null,
+  mock: false,            // true when the server runs the MOCK demonstration
   busy: false,            // true from the Publish click until a final answer
   jobId: null, pollTimer: null,
 };
@@ -69,6 +70,9 @@ async function loadStatus() {
   try {
     const s = await api("/api/status");
     state.configured = s.configured;
+    state.mock = s.mode === "mock";
+    $("mock-banner").hidden = !state.mock;
+    document.title = state.mock ? "Video Publisher (MOCK MODE)" : "Video Publisher";
     state.connected = s.connected;
     if (!s.configured) {
       el.accountText.textContent = "Google sign-in is not set up yet (see SETUP_GOOGLE_CLOUD.md).";
@@ -281,7 +285,7 @@ function finish(job) {
   if (job.state === "published") {
     setSteps("published");
     el.result.hidden = false;
-    el.resultTitle.textContent = "Published";
+    el.resultTitle.textContent = state.mock ? "Published (mock: simulated)" : "Published";
     el.resultTitle.classList.remove("bad");
     showVideo(job, (job.verified && job.verified.privacy) || job.privacy);
     el.resultNote.textContent = job.note || "";
@@ -300,6 +304,10 @@ function showVideo(job, privacy) {
   el.videoLink.href = job.video_url;
   el.videoLink.textContent = job.video_url;
   el.videoPrivacy.textContent = privacy ? privacy[0].toUpperCase() + privacy.slice(1) : "";
+  if (state.mock) {
+    el.videoLink.removeAttribute("href");
+    el.videoLink.textContent = job.video_url + "  (mock: not a real video)";
+  }
 }
 
 function finishWithError(message, job) {
@@ -340,6 +348,7 @@ el.again.addEventListener("click", () => {
   if (params.get("connected")) banner("YouTube account connected.");
   if (params.get("auth_error")) banner(AUTH_ERRORS[params.get("auth_error")] || "Sign-in failed. Please try again.", true);
   if (params.toString()) history.replaceState(null, "", location.pathname);
+  el.connect.href = `${API}/oauth/google/start`;
   updateCounts();
   await loadStatus();
   // If the page was reloaded during a publish, pick the progress back up.

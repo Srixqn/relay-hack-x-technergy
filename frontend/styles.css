@@ -82,4 +82,9 @@ input[type=text]:focus, textarea:focus { border-color: var(--ink); }
 .details dd { margin: 0; word-break: break-all; }
 .details a { color: var(--ink); }
 code { font: 13px ui-monospace, Consolas, monospace; background: var(--soft); padding: 2px 6px; border-radius: 4px; }
+.mock-banner {
+  background: var(--ink); color: #fff; border-radius: 10px; padding: 12px 14px;
+  margin-bottom: 16px; font-size: 14px;
+}
+.mock-banner strong { letter-spacing: .04em; }
 [hidden] { display: none !important; }

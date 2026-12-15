@@ -174,6 +174,7 @@ def create_app(
     def status() -> dict:
         record = tokens.load()
         return {
+            "mode": "mock" if settings.mock_mode else "live",
             "configured": settings.configured,
             "connected": bool(record),
             "channel": (record or {}).get("channel"),
@@ -190,12 +191,17 @@ def create_app(
             .rstrip(b"=")
             .decode()
         )
-        url = google.authorization_url(
-            redirect_uri=settings.redirect_uri,
-            scopes=SCOPES,
-            state=state,
-            code_challenge=challenge,
-        )
+        if settings.mock_mode:
+            # Mock demonstration: skip Google's sign-in page and come straight back,
+            # exactly as Google would after the user clicks "Allow".
+            url = f"{settings.redirect_uri}?" + urlencode({"state": state, "code": "mock-code"})
+        else:
+            url = google.authorization_url(
+                redirect_uri=settings.redirect_uri,
+                scopes=SCOPES,
+                state=state,
+                code_challenge=challenge,
+            )
         resp = RedirectResponse(url, status_code=302)
         resp.set_cookie(
             STATE_COOKIE, binding, max_age=STATE_TTL, httponly=True, samesite="lax", path="/oauth"

@@ -1,4 +1,5 @@
 @echo off
-rem Starts the Video Publisher demo (page on port 3100, server on port 8100) and opens the browser.
+rem Starts Video Publisher in LIVE mode (real YouTube) and opens the browser.
+rem Installs everything it needs on the first run.
 powershell -NoProfile -ExecutionPolicy Bypass -File "%~dp0scripts\demo.ps1" start
 if errorlevel 1 pause

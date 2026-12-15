@@ -1,8 +1,36 @@
-# Secrets and local state - never commit
+# ---- Secrets: Google Client ID/Secret ----
 .env
+.env.*
+!.env.example
+
+# ---- Local state: access/refresh tokens, temporary uploads, mock data ----
 data/
+*.upload
+token.json
+
+# ---- Videos (never commit footage) ----
+*.mp4
+*.mov
+*.m4v
+*.avi
+*.wmv
+*.flv
+*.webm
+*.mkv
+*.3gp
+*.mpeg
+*.mpg
+*.mts
+
+# ---- Python virtual environments and caches ----
 backend/.venv/
+.venv/
+venv/
+env/
 __pycache__/
 *.pyc
 .pytest_cache/
+
+# ---- Logs ----
 logs/
+*.log

@@ -13,6 +13,11 @@
       <p class="sub">Upload a video from this computer to YouTube.</p>
     </header>
 
+    <div id="mock-banner" class="mock-banner" role="status" hidden>
+      <strong>MOCK MODE: demonstration only.</strong>
+      YouTube is simulated. Nothing is uploaded and no Google account is used.
+    </div>
+
     <div id="banner" class="banner" role="alert" hidden></div>
 
     <!-- 1. Account -->
@@ -21,7 +26,7 @@
       <div class="row between">
         <div id="account-text" class="muted">Checking…</div>
         <div class="row gap">
-          <a id="connect-btn" class="btn" href="http://localhost:8100/oauth/google/start" hidden>Connect YouTube</a>
+          <a id="connect-btn" class="btn" href="#" hidden>Connect YouTube</a>
           <button id="disconnect-btn" class="btn ghost" type="button" hidden>Disconnect</button>
         </div>
       </div>
@@ -91,6 +96,7 @@
       </div>
     </section>
   </main>
+  <script src="config.js"></script>
   <script src="app.js"></script>
 </body>
 </html>

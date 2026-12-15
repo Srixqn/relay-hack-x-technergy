@@ -13,7 +13,7 @@ from fastapi.testclient import TestClient
 
 from app.config import Settings
 from app.main import create_app
-from tests.fake_google import FakeGoogle
+from mock.fake_google import FakeGoogle
 
 H = {"X-Requested-With": "VideoPublisher"}
 CHUNK = 256 * 1024
@@ -367,18 +367,103 @@ def test_page_is_served_and_has_required_controls():
         httpd.shutdown()
 
 
-def test_no_foreign_branding_or_secrets_in_project():
-    banned = ("relay", "autokarta")
+def project_files():  # noqa: ANN201
+    """Every file that would go into the repository (ignored/private folders skipped)."""
+    skip = {".venv", "data", "logs", "__pycache__", ".pytest_cache", ".git"}
     for path in ROOT.rglob("*"):
-        parts = set(path.parts)
-        if path.is_dir() or {".venv", "data", "__pycache__", ".pytest_cache", ".git"} & parts:
-            continue
-        if path.suffix not in {".py", ".js", ".html", ".css", ".md", ".bat", ".txt", ".example", ""}:
-            continue
-        if path.name == "test_app.py":
-            continue
-        text = path.read_text("utf-8", errors="ignore").lower()
+        if path.is_file() and not (skip & set(path.relative_to(ROOT).parts)) and path.name != ".env":
+            yield path
+
+
+def test_no_foreign_branding_absolute_paths_or_secrets_in_project():
+    import re
+
+    banned = [b"rel" + b"ay", b"auto" + b"karta"]  # spelled in pieces so this file passes
+    secret_patterns = [
+        rb"GOCSPX-[A-Za-z0-9_-]{10,}",  # Google client secret
+        rb"ya29\.[A-Za-z0-9_-]{20,}",  # Google access token
+        rb"1//0[A-Za-z0-9_-]{20,}",  # Google refresh token
+        rb"\d{6,}-[a-z0-9]{20,}\.apps\.googleusercontent\.com",  # real client ID
+    ]
+    absolute = re.compile(rb"\b[A-Za-z]:\\\\?(Users|YouTube|Projects)", re.I)
+    for path in project_files():
+        data = path.read_bytes().lower() if path.suffix != ".png" else b""
         for word in banned:
-            assert word not in text, f"{word!r} found in {path}"
+            assert word not in data, f"{word!r} found in {path}"
+        raw = path.read_bytes()
+        for pattern in secret_patterns:
+            assert not re.search(pattern, raw), f"possible secret in {path}"
+        assert not absolute.search(raw), f"absolute path in {path}"
     example = (ROOT / ".env.example").read_text()
     assert "your-client-secret" in example
+
+
+def test_private_files_are_gitignored():
+    rules = (ROOT / ".gitignore").read_text().split()
+    for needed in (".env", "data/", "backend/.venv/", "logs/", "*.mp4"):
+        assert needed in rules
+
+
+# ---------------- portability & mock mode ----------------
+def test_settings_use_project_relative_paths_and_ports(monkeypatch):  # noqa: ANN001
+    for key in ("VP_DATA_DIR", "VP_REDIRECT_URI", "VP_FRONTEND_URL"):
+        monkeypatch.setenv(key, "")
+    monkeypatch.setenv("VP_BACKEND_PORT", "8200")
+    monkeypatch.setenv("VP_FRONTEND_PORT", "3200")
+    s = Settings.from_env()
+    assert s.data_dir == ROOT / "data"
+    assert s.redirect_uri == "http://localhost:8200/oauth/google/callback"
+    assert s.frontend_url == "http://localhost:3200"
+    assert s.backend_port == 8200
+
+
+def test_page_server_publishes_backend_address():
+    import importlib.util
+    import urllib.request
+
+    spec = importlib.util.spec_from_file_location("serve2", ROOT / "frontend" / "serve.py")
+    serve = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(serve)
+    httpd = serve.Server(("127.0.0.1", 0), serve.Handler)
+    threading.Thread(target=httpd.serve_forever, daemon=True).start()
+    try:
+        res = urllib.request.urlopen(f"http://127.0.0.1:{httpd.server_address[1]}/config.js")
+        assert res.read().decode().startswith('window.VP_CONFIG = {"api": "http://localhost:')
+        assert "script-src 'self'" in res.headers["Content-Security-Policy"]
+    finally:
+        httpd.shutdown()
+
+
+def test_mock_mode_full_flow_never_touches_real_data(tmp_path, monkeypatch):  # noqa: ANN001
+    import mock.server as mock_server
+    from fastapi.testclient import TestClient as TC
+
+    real_token = tmp_path / "token.json"
+    real_token.write_text('{"real": true}')
+    monkeypatch.setenv("VP_DATA_DIR", str(tmp_path))
+    app, settings = mock_server.build()
+    assert settings.mock_mode and settings.data_dir == tmp_path / "mock"
+    jobs = app.state.jobs
+    jobs.sleep = lambda s: None
+    jobs.poll_interval = 0
+    c = TC(app, follow_redirects=False)
+    assert c.get("/api/status").json()["mode"] == "mock"
+    start = c.get("/oauth/google/start")
+    loc = urlparse(start.headers["location"])
+    assert loc.netloc.startswith("localhost:")  # straight back to us, never to Google
+    params = {k: v[0] for k, v in parse_qs(loc.query).items()}
+    assert redirect_params(c.get("/oauth/google/callback", params=params)) == {"connected": "1"}
+    assert c.get("/api/status").json()["channel"]["title"] == "Demo Channel"
+    job = full_publish(c)
+    assert job["state"] == "published" and job["video_id"].startswith("MOCK")
+    assert real_token.read_text() == '{"real": true}'  # the real connection is untouched
+
+
+def test_placeholder_credentials_count_as_not_configured():
+    s = Settings(client_id="your-client-id.apps.googleusercontent.com",
+                 client_secret="your-client-secret")
+    assert s.configured is False
+
+
+def test_live_mode_reports_live(client):  # noqa: ANN001
+    assert client.get("/api/status").json()["mode"] == "live"

@@ -51,20 +51,22 @@ In newer consoles this is called **Google Auth Platform**. In older ones it's
    ```
 
    It must match character for character: `http`, not `https`; `localhost`, not
-   `127.0.0.1`; and no slash at the end.
+   `127.0.0.1`; and no slash at the end. (If you changed `VP_BACKEND_PORT` in `.env`, use
+   that port instead of 8100.)
 5. You can leave **Authorized JavaScript origins** empty.
 6. Click **Create**. Copy the **Client ID** and the **Client secret**.
 
 ## 5. Put the two values in the demo's `.env` file
 
-1. Open `D:\YouTubePublisherDemo\.env` in Notepad.
+1. Open the `.env` file in the project folder with Notepad. If it doesn't exist yet, run
+   `START_DEMO.bat` once and it will be created, or copy `.env.example` to `.env`.
 2. Fill in:
 
    ```
    VP_GOOGLE_CLIENT_ID=<paste Client ID>
    VP_GOOGLE_CLIENT_SECRET=<paste Client secret>
    ```
-3. Save the file. If the demo is running, run `STOP_DEMO.bat` and then `START_DEMO.bat`.
+3. Save the file. If the app is running, run `STOP_DEMO.bat` and then `START_DEMO.bat`.
 
 Never send this file to anyone, paste it into chat or commit it. It's already excluded from git.
 

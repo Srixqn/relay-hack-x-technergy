@@ -1,6 +1,7 @@
-fastapi==0.115.6
-uvicorn==0.32.1
-python-multipart==0.0.20
+# Runtime packages. START_DEMO.bat installs these automatically into backend\.venv
+fastapi==0.168.1
+starlette==1.10.0
+pydantic==2.14.4
+uvicorn==0.57.0
 httpx==0.28.1
-python-dotenv==1.0.1
-pytest==8.3.4
+python-dotenv==1.2.4

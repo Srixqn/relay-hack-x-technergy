@@ -1,8 +1,13 @@
-"""A pretend Google/YouTube used only by tests. No request ever leaves this computer."""
+"""A pretend Google/YouTube for the automated tests and the MOCK demonstration mode.
+
+It is plugged in with `httpx.MockTransport`, so no request ever leaves this computer.
+The real code in `app/` has no knowledge of it.
+"""
 
 from __future__ import annotations
 
 import json
+import secrets
 import time
 from urllib.parse import parse_qs
 
@@ -34,6 +39,8 @@ class FakeGoogle:
         self.chunk_delay = 0.0
         self.on_chunk = None  # callback(fake) after each chunk, used to observe progress
         self.on_poll = None
+        self.video_id = "VID_FAKE_123"
+        self.unique_ids = False  # mock demo: a fresh made-up ID for every upload
 
     def transport(self) -> httpx.MockTransport:
         return httpx.MockTransport(self.handle)
@@ -76,6 +83,10 @@ class FakeGoogle:
             if self.start_error:
                 return self._err(**self.start_error)
             self.sessions_created += 1
+            self.received = bytearray()
+            self.polls = 0
+            if self.unique_ids:
+                self.video_id = "MOCK" + secrets.token_hex(4).upper()
             self.metadata = json.loads(request.content)
             self.expected_size = int(request.headers["X-Upload-Content-Length"])
             return httpx.Response(200, headers={"Location": SESSION})
@@ -108,7 +119,7 @@ class FakeGoogle:
         body = request.read()
         if crange.startswith("bytes */"):  # "how much do you have?"
             if len(self.received) >= self.expected_size:
-                return httpx.Response(200, json={"id": "VID_FAKE_123"})
+                return httpx.Response(200, json={"id": self.video_id})
             hdr = {"Range": f"bytes=0-{len(self.received) - 1}"} if self.received else {}
             return httpx.Response(308, headers=hdr)
         if self.expire_token_on_chunk:
@@ -126,7 +137,7 @@ class FakeGoogle:
         if self.on_chunk:
             self.on_chunk(self)
         if len(self.received) >= self.expected_size:
-            return httpx.Response(200, json={"id": "VID_FAKE_123", "status": {"uploadStatus": "uploaded"}})
+            return httpx.Response(200, json={"id": self.video_id, "status": {"uploadStatus": "uploaded"}})
         return httpx.Response(308, headers={"Range": f"bytes=0-{len(self.received) - 1}"})
 
     def _videos(self) -> httpx.Response:
@@ -142,7 +153,7 @@ class FakeGoogle:
         if done and self.rejection_reason:
             status["rejectionReason"] = self.rejection_reason
         item = {
-            "id": "VID_FAKE_123",
+            "id": self.video_id,
             "snippet": {"title": (self.metadata or {}).get("snippet", {}).get("title"),
                         "channelTitle": "Demo Channel", "publishedAt": "2026-12-15T10:00:00Z"},
             "status": status,
