@@ -1,0 +1,165 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Technergy Demo Video</title>
+<style>
+* { box-sizing: border-box; }
+body {
+  margin: 0;
+  background: #10152f;
+  color: white;
+  font-family: Arial, sans-serif;
+  text-align: center;
+  padding: 25px;
+}
+main { max-width: 1000px; margin: auto; }
+canvas {
+  width: 100%;
+  background: #171b3b;
+  border-radius: 14px;
+}
+button {
+  padding: 14px 25px;
+  margin: 20px;
+  border: 0;
+  border-radius: 9px;
+  background: #a78bfa;
+  font-weight: bold;
+  cursor: pointer;
+}
+</style>
+</head>
+<body>
+<main>
+<h2>TECHNERGY — NEXORA CAMPAIGN</h2>
+<canvas id="screen" width="1280" height="720"></canvas>
+<br>
+<button id="record">Create 20-Second Video</button>
+<p id="status">Ready to create your demo video.</p>
+</main>
+
+<script>
+const canvas = document.getElementById("screen");
+const ctx = canvas.getContext("2d");
+const button = document.getElementById("record");
+const status = document.getElementById("status");
+
+const scenes = [
+  ["CREATE.", "Ideas begin with imagination."],
+  ["CONNECT.", "Bringing people and brands together."],
+  ["INNOVATE.", "Turning possibilities into solutions."],
+  ["INSPIRE.", "Building a more creative future."],
+  ["NEXORA.", "Your intelligent content companion."]
+];
+
+function drawFrame(seconds) {
+  const w = canvas.width;
+  const h = canvas.height;
+
+  const gradient = ctx.createLinearGradient(0, 0, w, h);
+  gradient.addColorStop(0, "#10152f");
+  gradient.addColorStop(1, "#5427a8");
+
+  ctx.fillStyle = gradient;
+  ctx.fillRect(0, 0, w, h);
+
+  ctx.fillStyle = "rgba(167,139,250,0.15)";
+  ctx.beginPath();
+  ctx.arc(1000, 180, 160 + Math.sin(seconds) * 15, 0, Math.PI * 2);
+  ctx.fill();
+
+  ctx.fillStyle = "#c4b5fd";
+  ctx.font = "bold 27px Arial";
+  ctx.fillText("TECHNERGY PRESENTS", 100, 120);
+
+  const index = Math.min(
+    scenes.length - 1,
+    Math.floor(Math.min(seconds, 19.99) / 4)
+  );
+
+  const scene = scenes[index] || scenes[0];
+
+  ctx.fillStyle = "white";
+  ctx.font = "bold 100px Arial";
+  ctx.fillText(scene[0], 100, 340);
+
+  ctx.font = "34px Arial";
+  ctx.fillStyle = "#e2e8f0";
+  ctx.fillText(scene[1], 105, 420);
+
+  ctx.fillStyle = "#c4b5fd";
+  ctx.font = "24px Arial";
+  ctx.fillText("Ideas that move brands forward.", 105, 610);
+
+  ctx.fillStyle = "rgba(255,255,255,0.4)";
+  ctx.fillRect(100, 650, 1080, 5);
+
+  ctx.fillStyle = "#c4b5fd";
+  ctx.fillRect(100, 650, 1080 * seconds / 20, 5);
+}
+
+drawFrame(0);
+
+button.addEventListener("click", () => {
+  if (!window.MediaRecorder || !canvas.captureStream) {
+    status.textContent = "Video recording is not supported.";
+    return;
+  }
+
+  button.disabled = true;
+  status.textContent = "Recording 20-second video...";
+
+  const stream = canvas.captureStream(30);
+  const mime = MediaRecorder.isTypeSupported("video/webm;codecs=vp9")
+    ? "video/webm;codecs=vp9"
+    : "video/webm";
+
+  const recorder = new MediaRecorder(stream, { mimeType: mime });
+  const chunks = [];
+
+  recorder.ondataavailable = event => {
+    if (event.data.size) chunks.push(event.data);
+  };
+
+  recorder.onerror = () => {
+    status.textContent = "Recording failed. Please try again.";
+    button.disabled = false;
+    stream.getTracks().forEach(track => track.stop());
+  };
+
+  recorder.onstop = () => {
+    const blob = new Blob(chunks, { type: "video/webm" });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement("a");
+
+    link.href = url;
+    link.download = "technergy-demo-video.webm";
+    link.click();
+
+    status.textContent = "Video created successfully!";
+    button.disabled = false;
+    stream.getTracks().forEach(track => track.stop());
+  };
+
+  recorder.start();
+
+  const start = performance.now();
+
+  function animate(now) {
+    const elapsed = Math.min((now - start) / 1000, 20);
+    drawFrame(elapsed);
+
+    if (elapsed < 20) {
+      requestAnimationFrame(animate);
+    } else {
+      recorder.stop();
+    }
+  }
+
+  requestAnimationFrame(animate);
+});
+</script>
+</body>
+</html>
