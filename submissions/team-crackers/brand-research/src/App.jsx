@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
-import { Activity, ArrowUpRight, Building2, CheckCircle2, Clock3, ExternalLink, Globe2, LoaderCircle, MessageCircle, Palette, RefreshCw, Search, Share2, Sparkles, ThumbsUp } from 'lucide-react';
+import { Activity, ArrowUpRight, Building2, Clock3, Globe2, LoaderCircle, MessageCircle, Palette, RefreshCw, Search, Share2, ThumbsUp } from 'lucide-react';
 import { sampleActivity } from './sampleData';
+import WebsiteBrandCard from './WebsiteBrandCard.jsx';
 
 const REGIONS = [
   ['GLOBAL', 'Global'], ['NP', 'Nepal'], ['IN', 'India'], ['US', 'United States'],
@@ -13,12 +14,16 @@ const dateLabel = (value) => {
   return Number.isFinite(date.getTime()) ? date.toLocaleString(undefined, { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }) : 'Date unavailable';
 };
 
+async function readApiJson(response) {
+  const contentType = response.headers.get('content-type') || '';
+  if (!/application\/json/i.test(contentType)) {
+    throw new Error('The Brand Research API did not return JSON. Start this subsystem with npm run dev from its folder.');
+  }
+  return response.json();
+}
+
 export default function App() {
   const [tab, setTab] = useState('identity');
-  const [websiteUrl, setWebsiteUrl] = useState('');
-  const [profile, setProfile] = useState(null);
-  const [websiteLoading, setWebsiteLoading] = useState(false);
-  const [websiteError, setWebsiteError] = useState('');
   const [geo, setGeo] = useState('NP');
   const [activity, setActivity] = useState(sampleActivity);
   const [activityMode, setActivityMode] = useState('sample');
@@ -28,30 +33,21 @@ export default function App() {
 
   useEffect(() => {
     fetch('/api/brand-research/activity/status', { cache: 'no-store' })
-      .then((response) => response.json())
+      .then(readApiJson)
       .then((status) => setApifyConfigured(Boolean(status.configured)))
       .catch(() => {});
   }, []);
 
-  const analyzeWebsite = async (event) => {
-    event.preventDefault();
-    setWebsiteLoading(true);
-    setWebsiteError('');
-    setProfile(null);
-    try {
-      const response = await fetch('/api/brand-research/website', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ url: websiteUrl }),
-      });
-      const result = await response.json();
-      if (!response.ok) throw new Error(result.error || 'Could not inspect this website.');
-      setProfile(result.profile);
-    } catch (error) {
-      setWebsiteError(error.message || 'Could not inspect this website.');
-    } finally {
-      setWebsiteLoading(false);
-    }
+  const analyzeWebsite = async (url) => {
+    const response = await fetch('/api/brand-research/website', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ url }),
+    });
+    const result = await readApiJson(response);
+    if (!response.ok) throw new Error(result.error || 'Could not inspect this website.');
+    if (!result.profile) throw new Error('The website analyzer returned no profile.');
+    return result.profile;
   };
 
   const runActivityScan = async () => {
@@ -63,7 +59,7 @@ export default function App() {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ geo }),
       });
-      const result = await response.json();
+      const result = await readApiJson(response);
       if (!response.ok) throw new Error(result.error || 'Could not scan public posts.');
       setActivity(result);
       setActivityMode(result.cached ? 'cached' : 'live');
@@ -101,27 +97,7 @@ export default function App() {
       <button className={tab === 'activity' ? 'active' : ''} onClick={() => setTab('activity')}><Activity size={15} />Brand activity</button>
     </nav>
 
-    {tab === 'identity' && <section className="panel">
-      <div className="panel-title"><div><p className="overline mint">Your brand reference</p><h2>Inspect a website</h2><p className="muted">We read public page metadata and visible CSS colors. These are observed values, not an AI-generated palette.</p></div><span className="soft-icon"><Globe2 size={18} /></span></div>
-      <form className="url-form" onSubmit={analyzeWebsite}>
-        <label className="field"><span>Brand website URL</span><input type="url" value={websiteUrl} onChange={(event) => setWebsiteUrl(event.target.value)} placeholder="https://example.com" required maxLength={2000} /></label>
-        <button className="primary" disabled={websiteLoading || !websiteUrl.trim()}>{websiteLoading ? <><LoaderCircle className="spin" size={15} />Inspecting…</> : <><Search size={15} />Inspect website</>}</button>
-      </form>
-      {websiteError && <p className="error" role="alert">{websiteError}</p>}
-      {websiteLoading && <div className="loading-line"><LoaderCircle className="spin" size={17} />Reading public page metadata and stylesheets…</div>}
-      {!profile && !websiteLoading && !websiteError && <div className="empty"><Sparkles size={20} /><strong>Add a brand link to get started</strong><span>The subsystem will show what it could actually observe from the website.</span></div>}
-      {profile && <article className="profile-card">
-        <div className="profile-top">{profile.imageUrl && <img className="site-image" src={profile.imageUrl} alt="" referrerPolicy="no-referrer" />}<div className="profile-heading"><p className="overline mint">Observed website identity</p><h3>{profile.title || new URL(profile.sourceUrl).hostname}</h3><a href={profile.sourceUrl} target="_blank" rel="noreferrer">{new URL(profile.sourceUrl).hostname}<ExternalLink size={12} /></a></div><CheckCircle2 className="verified" size={18} /></div>
-        {profile.description && <p className="description">{profile.description}</p>}
-        <div className="profile-grid">
-          <div className="profile-block"><span className="label">Theme color</span>{profile.themeColor ? <span className="theme-swatch"><i style={{ background: profile.themeColor }} />{profile.themeColor}</span> : <span className="muted small">Not found in page metadata</span>}</div>
-          <div className="profile-block"><span className="label">Stylesheets read</span><strong>{number(profile.stylesheetsRead)}</strong></div>
-        </div>
-        <div className="profile-block"><span className="label">Observed CSS colors</span>{profile.observedColors?.length ? <div className="swatches">{profile.observedColors.map((color) => <span key={color.hex} title={color.hex}><i style={{ background: color.hex }} /><b>{color.hex}</b><small>{color.occurrences}×</small></span>)}</div> : <p className="muted small">No colors were found in the page HTML or stylesheets.</p>}</div>
-        {profile.pageSummaryText && <details className="page-text"><summary>View extracted page text</summary><p>{profile.pageSummaryText}</p></details>}
-        <p className="disclaimer">This is a source-based inspection. Dynamic styles and image-only branding can be missed; no AI palette suggestion is included yet.</p>
-      </article>}
-    </section>}
+    {tab === 'identity' && <section className="identity-workspace" aria-label="Brand website inspection"><WebsiteBrandCard onAnalyze={analyzeWebsite} /></section>}
 
     {tab === 'activity' && <section className="panel">
       <div className="panel-title"><div><p className="overline mint">Evidence, not a guess</p><h2>What are brands posting about?</h2><p className="muted">Google Trends suggests topics; public Facebook Page posts provide activity evidence.</p></div><span className="soft-icon"><Building2 size={18} /></span></div>

@@ -1,55 +1,75 @@
 # Brand Research
 
-## Goal
-
-Brand Research helps campaign teams understand a brand's identity and see public-post evidence about topics brands may be joining. These are separate signals: a popular search topic is not proof that brands are posting about it, and a website palette does not prove trend participation.
+Brand Research is a small, runnable React subsystem for inspecting a brand’s website and reviewing public Facebook post evidence for current topics. Website identity and activity evidence are shown separately: a site palette is not evidence of trend participation, and search popularity alone does not show that brands are posting about a topic.
 
 ## Run locally
 
-Requirements: Node.js 18+ and npm.
+Requirements: Node.js 18 or newer and npm.
 
-1. Open this folder in a terminal.
-2. Run npm install.
-3. Copy .env.example to .env.local and set APIFY_API_TOKEN to enable live activity scans.
-4. Run npm run dev and open the local URL shown by Vite.
+From the repository root:
 
-The brand website analyzer works without credentials. The Brand Activity panel includes clearly labeled fictional sample data and works without Apify; live scans require APIFY_API_TOKEN and may incur Actor usage charges.
+```powershell
+cd submissions/team-crackers/brand-research
+npm ci
+npm run dev
+```
 
-## What it does
+Open the URL printed by Vite (by default, `http://127.0.0.1:5183/`). The website inspector and fictional activity sample work without API credentials.
 
-### Brand identity from a website
+To enable live activity scans, copy `.env.example` to `.env.local`, add an Apify API token, then restart Vite:
 
-Enter a public site URL. The local server fetches its HTML and up to five linked stylesheets, then reports the title, description, image/icon, theme color, observed CSS colors, and a text sample. The app labels these as observed website values; AI interpretation and suggested style notes are future work.
+```powershell
+Copy-Item .env.example .env.local
+```
 
-### Brand activity from public posts
+Set `APIFY_API_TOKEN` in `.env.local`. `APIFY_ACTOR_ID` is optional; the default is `automation_craft/facebook-search-scraper`. Never commit `.env.local` or share the token. Live scans can incur Apify Actor usage charges.
 
-Choose a region and run a bounded scan. Google Trends Trending Now supplies up to six candidate topics. The Apify Facebook search Actor looks for up to eight recent public Page posts per topic from the last seven days. The app groups results by topic and shows distinct Page counts, posts from the latest 48 hours, visible interactions, and source links. A topic without matching posts is shown as having no observed evidence.
+Build the static frontend with:
 
-## Data sources and cost controls
+```powershell
+npm run build
+```
 
-- Google Trends RSS: candidate search topics by region.
-- Apify Actor: public Facebook Page posts for the candidate topics. The default is automation_craft/facebook-search-scraper.
-- Each uncached scan is capped at six topics and eight posts per topic; results are cached in memory for ten minutes.
-- Apify may charge for returned posts and an Actor run. Review current pricing before running live scans. A scan may return fewer results than the cap.
-- The Apify token stays in the local server environment. Never commit .env.local or credentials.
+The API routes are Vite development-server middleware. `npm run preview` serves the built frontend but does not register these development API routes, so use `npm run dev` for the complete local subsystem. A production deployment needs equivalent server endpoints.
 
-## Safety and privacy
+## Website identity
 
-Website fetching only follows public HTTP/HTTPS addresses on standard ports. It resolves and pins public IPs, blocks private and local networks, rechecks redirects, caps redirects and response sizes, and sends no cookies or credentials. The website API validates request size and caches results only in memory.
+Enter a public HTTP or HTTPS website URL in the **Brand identity** panel. `WebsiteBrandCard` calls `onAnalyze(url)`; the app sends the URL to `POST /api/brand-research/website`. The server fetches bounded public HTML and up to five linked stylesheets, then the extractor returns the page title, description, image or icon URL, theme color, observed CSS colors, and a short page-text sample. The interface labels the palette **Observed site colors** and displays only values returned by the extractor. No AI palette recommendations are made.
 
-## Limitations
+The fetcher blocks local and private network destinations, restricts ports and redirects, pins public IP addresses, limits response size, and sends no cookies or credentials. Some sites use dynamic styles or image-only branding that cannot be observed in the fetched HTML and CSS.
 
-- This is a focused prototype, not a complete cross-platform social listening service.
-- Facebook public search can be incomplete and fuzzy; results do not represent every brand or every post.
-- Counts summarize returned evidence, not reach, virality, or all-platform adoption.
-- Some websites use dynamic CSS, shadow DOM, or image-only branding that the extractor cannot observe.
-- Memory caches clear when the dev server restarts. No user accounts or persistent storage are included.
+## Brand activity
+
+The **Brand activity** panel has two paths:
+
+- **Show sample** displays explicitly fictional example data. It makes no network requests and needs no credentials.
+- **Find live activity** loads candidate topics from Google Trends RSS, then searches for recent public Facebook Page posts with the configured Apify Actor. It is enabled only when `APIFY_API_TOKEN` is configured.
+
+Live scans are limited to six candidate topics and up to eight posts per topic, look back seven days, and cache results in memory for ten minutes. The display reports distinct Pages, posts from the most recent 48 hours, visible interactions, and source links. Topics without matching returned posts are labeled as having no observed evidence. Counts describe returned examples, not total reach or virality.
+
+## Local API routes
+
+| Method | Route | Purpose |
+| --- | --- | --- |
+| `POST` | `/api/brand-research/website` | Analyze a public website. JSON body: `{"url":"https://example.com"}`. |
+| `GET` | `/api/brand-research/activity/status` | Report whether the Apify token is configured. |
+| `POST` | `/api/brand-research/activity` | Run a live scan. JSON body: `{"geo":"NP"}`. |
+
+Supported activity regions include `GLOBAL`, `NP`, `US`, `GB`, `IN`, `CA`, `AU`, `DE`, `FR`, `JP`, and `BR`.
 
 ## Project files
 
-- src/brandResearch.js: normalizes post evidence, aggregates topic metrics, and extracts website identity clues.
-- src/App.jsx: two-panel subsystem UI.
-- server/inspectBrandWebsite.js: bounded public-site and stylesheet fetcher.
-- server/brandResearchApi.js: website-analysis API route.
-- server/brandActivityApi.js: Google Trends to Apify public-post discovery route.
-- vite.config.js: registers both local API routes and starts the app on port 5183.
+- `src/App.jsx` — subsystem screen and activity flow.
+- `src/WebsiteBrandCard.jsx` and `src/WebsiteBrandCard.css` — website URL form, loading/error states, and observed profile display.
+- `src/brandResearch.js` — website metadata extraction and public-post aggregation helpers.
+- `src/sampleData.js` — clearly labeled fictional activity examples.
+- `server/inspectBrandWebsite.js` — bounded public-site and stylesheet fetcher.
+- `server/brandResearchApi.js` — website-analysis route and in-memory cache.
+- `server/brandActivityApi.js` — Google Trends and Apify discovery route.
+- `vite.config.js` — React setup, API plugin registration, and local port configuration.
+
+## Current limitations
+
+- API routes and in-memory caches run only in the local Vite development server; no production backend, user accounts, or durable storage are included.
+- Google Trends and public Facebook search can return partial or changing results. The app does not represent all brands or all posts.
+- AI interpretation, editable style notes, cross-platform activity, and an Idea Board handoff are not implemented.

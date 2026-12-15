@@ -28,6 +28,7 @@ h1 { margin: 4px 0 0; font-size: 18px; letter-spacing: -.025em; }
 .tabs { display: flex; gap: 5px; margin-bottom: 13px; padding: 5px; border: 1px solid rgba(255,255,255,.08); border-radius: 12px; background: #1b201e; }
 .tabs button { display: inline-flex; align-items: center; gap: 7px; padding: 9px 13px; border: 0; border-radius: 8px; color: #829088; background: transparent; cursor: pointer; font-size: 10px; font-weight: 700; }
 .tabs button.active { color: #a1f0d0; background: rgba(16,185,129,.12); }
+.identity-workspace { display: grid; justify-items: center; }
 .panel { padding: 20px; border: 1px solid rgba(255,255,255,.08); border-radius: 16px; background: linear-gradient(130deg, rgba(34,75,85,.12), transparent 44%), #202523; box-shadow: 0 16px 45px rgba(0,0,0,.12); }
 .panel-title { display: flex; justify-content: space-between; align-items: flex-start; gap: 16px; }
 .panel-title h2 { margin: 5px 0 4px; font-size: 19px; letter-spacing: -.025em; }
