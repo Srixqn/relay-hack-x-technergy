@@ -38,6 +38,8 @@ Enter a public HTTP or HTTPS website URL in the **Brand identity** panel. `Websi
 
 The fetcher blocks local and private network destinations, restricts ports and redirects, pins public IP addresses, limits response size, and sends no cookies or credentials. Some sites use dynamic styles or image-only branding that cannot be observed in the fetched HTML and CSS.
 
+If live inspection is unavailable for `technergy.com.np`, the app shows a clearly labeled snapshot captured on 2026-12-15, including the values observed then. It is marked as a dated offline preview, not presented as a current fetch. Other domains show the API error rather than fabricated profile data.
+
 ## Brand activity
 
 The **Brand activity** panel has two paths:
@@ -62,7 +64,7 @@ Supported activity regions include `GLOBAL`, `NP`, `US`, `GB`, `IN`, `CA`, `AU`,
 - `src/App.jsx` — subsystem screen and activity flow.
 - `src/WebsiteBrandCard.jsx` and `src/WebsiteBrandCard.css` — website URL form, loading/error states, and observed profile display.
 - `src/brandResearch.js` — website metadata extraction and public-post aggregation helpers.
-- `src/sampleData.js` — clearly labeled fictional activity examples.
+- `src/sampleData.js` — clearly labeled fictional activity examples and the dated Technergy offline profile preview.
 - `server/inspectBrandWebsite.js` — bounded public-site and stylesheet fetcher.
 - `server/brandResearchApi.js` — website-analysis route and in-memory cache.
 - `server/brandActivityApi.js` — Google Trends and Apify discovery route.

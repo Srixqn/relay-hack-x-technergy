@@ -33,7 +33,7 @@ npm ci
 npm run dev
 ```
 
-Open the Vite URL shown in the terminal (default: `http://127.0.0.1:5183/`). Website analysis and fictional sample activity work without credentials. Configure `APIFY_API_TOKEN` in `brand-research/.env.local` to enable live activity scans. Never commit tokens or `.env.local`.
+Open the Vite URL shown in the terminal (default: `http://127.0.0.1:5183/`). Website analysis and fictional sample activity work without credentials. A dated, clearly labeled Technergy snapshot is available if that site's live fetch fails. Configure `APIFY_API_TOKEN` in `brand-research/.env.local` to enable live activity scans. Never commit tokens or `.env.local`.
 
 ## Limitations and future work
 

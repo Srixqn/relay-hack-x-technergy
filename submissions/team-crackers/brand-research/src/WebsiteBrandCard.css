@@ -167,6 +167,17 @@
   margin-top: 1.25rem;
 }
 
+.website-brand-card__offline-note {
+  margin: 0;
+  padding: 0.75rem 0.85rem;
+  border: 1px solid rgba(247, 190, 92, 0.28);
+  border-radius: 10px;
+  background: rgba(130, 83, 23, 0.12);
+  color: #f2d5a2;
+  font-size: 0.78rem;
+  line-height: 1.5;
+}
+
 .website-brand-card__identity,
 .website-brand-card__detail-block,
 .website-brand-card__sample {
@@ -227,6 +238,19 @@
   font-size: 0.84rem;
   line-height: 1.55;
   overflow-wrap: anywhere;
+}
+
+.website-brand-card__source-link {
+  display: inline-flex;
+  margin-top: 0.6rem;
+  color: var(--website-brand-accent);
+  font-size: 0.76rem;
+  font-weight: 650;
+  text-decoration: none;
+}
+
+.website-brand-card__source-link:hover {
+  text-decoration: underline;
 }
 
 .website-brand-card__details {

@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { Activity, ArrowUpRight, Building2, Clock3, Globe2, LoaderCircle, MessageCircle, Palette, RefreshCw, Search, Share2, ThumbsUp } from 'lucide-react';
-import { sampleActivity } from './sampleData';
+import { getTechnergyOfflinePreview, sampleActivity } from './sampleData';
 import WebsiteBrandCard from './WebsiteBrandCard.jsx';
 
 const REGIONS = [
@@ -39,15 +39,21 @@ export default function App() {
   }, []);
 
   const analyzeWebsite = async (url) => {
-    const response = await fetch('/api/brand-research/website', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ url }),
-    });
-    const result = await readApiJson(response);
-    if (!response.ok) throw new Error(result.error || 'Could not inspect this website.');
-    if (!result.profile) throw new Error('The website analyzer returned no profile.');
-    return result.profile;
+    try {
+      const response = await fetch('/api/brand-research/website', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ url }),
+      });
+      const result = await readApiJson(response);
+      if (!response.ok) throw new Error(result.error || 'Could not inspect this website.');
+      if (!result.profile) throw new Error('The website analyzer returned no profile.');
+      return result.profile;
+    } catch (error) {
+      const offlinePreview = getTechnergyOfflinePreview(url);
+      if (offlinePreview) return offlinePreview;
+      throw error;
+    }
   };
 
   const runActivityScan = async () => {

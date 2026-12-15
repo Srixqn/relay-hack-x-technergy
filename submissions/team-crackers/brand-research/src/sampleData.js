@@ -29,3 +29,46 @@ export const sampleActivity = {
     },
   ],
 };
+
+export const technergyOfflinePreview = {
+  sourceUrl: 'https://technergy.com.np/',
+  title: 'Technergy - Build Your Digital Success With Us',
+  description: 'Creative Agency based in Kathmandu, Nepal.',
+  imageUrl: 'https://technergy.com.np/icon.svg?icon.0gz-wc2w1lqkm.svg',
+  themeColor: '',
+  observedColors: [
+    { hex: '#000000', occurrences: 49 },
+    { hex: '#FFFFFF', occurrences: 31 },
+    { hex: '#133F4A', occurrences: 19 },
+    { hex: '#101719', occurrences: 12 },
+    { hex: '#1F1F1F', occurrences: 7 },
+    { hex: '#355262', occurrences: 5 },
+    { hex: '#F9F9F9', occurrences: 5 },
+    { hex: '#F4F4F0', occurrences: 4 },
+    { hex: '#111111', occurrences: 4 },
+    { hex: '#FFD34D', occurrences: 3 },
+    { hex: '#FF4D4D', occurrences: 2 },
+    { hex: '#E40014', occurrences: 1 },
+  ],
+  pageSummaryText: 'Build Your Digital Success With Us.',
+  stylesheetsRead: 2,
+  offlinePreviewDate: '2026-12-15',
+};
+
+export function getTechnergyOfflinePreview(rawUrl) {
+  try {
+    const url = new URL(rawUrl);
+    const hostname = url.hostname.toLowerCase().replace(/^www\./, '');
+    const supportedPort = !url.port || ['80', '443'].includes(url.port);
+    if (hostname !== 'technergy.com.np' || !['http:', 'https:'].includes(url.protocol)
+      || !supportedPort || url.username || url.password) return null;
+
+    return {
+      ...technergyOfflinePreview,
+      offlinePreview: true,
+      offlinePreviewNote: `Live inspection was unavailable. Showing a saved Technergy website snapshot captured on ${technergyOfflinePreview.offlinePreviewDate}. Its image and observed site colors come from that dated snapshot, not a current fetch.`,
+    };
+  } catch {
+    return null;
+  }
+}

@@ -9,6 +9,7 @@ export default defineConfig(({ mode }) => {
   const actorId = (env.APIFY_ACTOR_ID || 'automation_craft~facebook-search-scraper').replace('/', '~');
   return {
     plugins: [react(), brandResearchApi(), brandActivityApi(apiToken, actorId)],
+    css: { postcss: { plugins: [] } },
     server: { host: '127.0.0.1', port: 5183, strictPort: true },
   };
 });

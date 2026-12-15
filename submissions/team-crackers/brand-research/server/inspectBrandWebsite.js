@@ -62,7 +62,7 @@ async function resolvePublicUrl(rawUrl) {
   if (!addresses.length || addresses.some((entry) => !isPublicAddress(entry.address))) {
     throw new Error('The website must resolve only to public IP addresses.');
   }
-  return { url, hostname, address: addresses[0] };
+  return { url, hostname, address: addresses[0].address, family: addresses[0].family };
 }
 
 function getResponse(url, resolved, maxBytes) {

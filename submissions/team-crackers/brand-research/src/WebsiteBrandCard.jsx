@@ -112,6 +112,7 @@ export default function WebsiteBrandCard({ onAnalyze }) {
 
       {profile && !loading && (
         <div className="website-brand-card__profile" aria-live="polite">
+          {profile.offlinePreviewNote && <p className="website-brand-card__offline-note" role="note">{profile.offlinePreviewNote}</p>}
           <div className="website-brand-card__identity">
             <div className="website-brand-card__image-wrap" aria-label="Site image or icon">
               {imageUrl && !imageFailed ? (
@@ -132,6 +133,7 @@ export default function WebsiteBrandCard({ onAnalyze }) {
               <p className="website-brand-card__description">
                 {profile.description || 'No description was found in the page metadata.'}
               </p>
+              {safeHttpUrl(profile.sourceUrl) && <a className="website-brand-card__source-link" href={safeHttpUrl(profile.sourceUrl)} target="_blank" rel="noopener noreferrer">Open source website ↗</a>}
             </div>
           </div>
 
